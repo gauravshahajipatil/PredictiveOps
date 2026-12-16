@@ -1,0 +1,31 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: predictiveops
+      POSTGRES_USER: predictiveops
+      POSTGRES_PASSWORD: predictiveops
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U predictiveops -d predictiveops"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+  api:
+    build: ./backend
+    environment:
+      DATABASE_URL: postgresql+psycopg://predictiveops:predictiveops@db:5432/predictiveops
+      SECRET_KEY: ${SECRET_KEY:-replace-this-before-deployment}
+      CORS_ORIGINS: http://localhost:5173
+    ports: ["8000:8000"]
+    depends_on:
+      db: {condition: service_healthy}
+    volumes: ["./backend/artifacts:/app/artifacts"]
+  web:
+    build: ./frontend
+    environment:
+      VITE_API_URL: http://localhost:8000/api
+    ports: ["5173:5173"]
+    depends_on: [api]
+volumes:
+  pgdata:
